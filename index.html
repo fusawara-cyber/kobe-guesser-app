@@ -19,7 +19,7 @@ button,a{font:inherit;color:inherit}button{min-height:44px;border:0;border-radiu
 button:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .go{background:var(--red);color:#fff}.go:disabled{background:#7d8f95;color:#fff;cursor:default}
 #home{position:fixed;inset:0;overflow:auto;display:flex;z-index:5}
-#home>div{margin-top:auto;background:var(--bg);width:100%;padding:clamp(20px,4vw,40px) max(16px + var(--sr),calc(50vw - 540px)) calc(clamp(20px,4vw,40px) + var(--sb)) max(16px + var(--sl),calc(50vw - 540px))}
+#home>div{margin-top:auto;background:var(--bg);width:100%;padding:clamp(20px,4vw,40px) max(16px + var(--sr),calc(50vw - 540px)) max(16px,calc(var(--sb)*.6)) max(16px + var(--sl),calc(50vw - 540px))}
 h1{font-size:clamp(36px,7vw,52px);font-weight:900;line-height:1.05;margin:0 0 8px}
 #home p{margin:0 0 16px;max-width:42em}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
 .row>span{width:5.5em;font-weight:700}
@@ -46,8 +46,9 @@ h1{font-size:clamp(36px,7vw,52px);font-weight:900;line-height:1.05;margin:0 0 8p
 #end li{display:flex;gap:12px;padding:3px 0}#end ol{margin:8px 0;padding:0;list-style:none}#end li span:first-child{flex:1}
 .leaflet-container{font:inherit}.leaflet-container .leaflet-control-attribution{font-size:13px}
 .pin{border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:-2px 2px 3px #0007}.pin.g{background:#0a6a80}.pin.a{background:#d3222f}
-@media(max-width:640px){#view{bottom:44%}#dock,#dock.big{left:0;right:0;bottom:0;width:auto;height:45%;border-radius:12px 12px 0 0;padding-bottom:calc(8px + var(--sb))}#dock.big{height:80%}#dock.done{left:0;top:calc(60px + var(--st));height:auto;border-radius:12px 12px 0 0}#tools{bottom:calc(45% + 30px)}#credit{bottom:calc(45% + 4px)}}
+@media(max-width:640px){#view{bottom:44%}#dock,#dock.big{left:0;right:0;bottom:0;width:auto;height:45%;border-radius:12px 12px 0 0;padding-bottom:0}#dock .acts{gap:2px;margin:0 -8px}#dock .acts button{border-radius:0;padding-bottom:calc(8px + var(--sb)*.6)}#dock.big{height:80%}#dock.done{left:0;top:calc(60px + var(--st));height:auto;border-radius:12px 12px 0 0}#tools{bottom:calc(45% + 30px)}#credit{bottom:calc(45% + 4px)}}
 @media(max-height:480px) and (min-width:641px){#dock{height:62vh}#dock.done{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr auto;height:auto}#dock.done #map{grid-row:1/3}#dock.done #res,#dock.done #end{max-height:none;overflow:auto;align-content:start}}
+@media(display-mode:standalone){html{height:100vh}#home,#game{bottom:auto;height:100vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <main id="home"><div><h1>神戸ゲッサー</h1><p>神戸のどこかの何気ない道に立っています。360度見回し、歩いて手がかりを探し、場所を地図で当ててください。観光名所は出ません。近いほど高得点で、1問5,000点満点。</p>
