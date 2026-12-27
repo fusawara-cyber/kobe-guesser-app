@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>神戸ゲッサー</title>
+<meta name="claude:search" content="神戸市内の何気ない道に立ち、360度見回しながら歩いて、場所を地図で当てる5問または10問の地理クイズゲーム。全市・街なか・郊外から選び、道の矢印で前後に移動し、地図にピンを立てて距離で得点を競う。実写の360度写真が全画面に広がる、GeoGuessr風の神戸版。Kobe 360 street view guessing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="神戸ゲッサー">
+<meta name="theme-color" content="#0c2730"><meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10262d);--ink:light-dark(#0c2730,#eef7f8);--soft:light-dark(#e3f0f2,#1d3b44);--mute:light-dark(#48646d,#a9c3ca);--red:#d3222f;--sea:#0a6a80}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overscroll-behavior:none}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
+body{background:#0c2730;color:var(--ink);font:500 16px/1.55 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow:hidden}
+button,a{font:inherit;color:inherit}button{min-height:44px;border:0;border-radius:8px;padding:8px 16px;font-weight:700;cursor:pointer;background:var(--soft)}
+button:focus-visible,a:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.go{background:var(--red);color:#fff}.go:disabled{background:#7d8f95;color:#fff;cursor:default}
+#home{position:fixed;inset:0;overflow:auto;display:flex;z-index:5}
+#home>div{margin-top:auto;background:var(--bg);width:100%;padding:clamp(20px,4vw,40px) max(16px + var(--sr),calc(50vw - 540px)) calc(clamp(20px,4vw,40px) + var(--sb)) max(16px + var(--sl),calc(50vw - 540px))}
+h1{font-size:clamp(36px,7vw,52px);font-weight:900;line-height:1.05;margin:0 0 8px}
+#home p{margin:0 0 16px;max-width:42em}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.row>span{width:5.5em;font-weight:700}
+[aria-pressed=true]{background:var(--sea);color:#fff}
+#start{font-size:20px;padding:10px 40px}small{font-size:13px;color:var(--mute)}
+#game{position:fixed;inset:0}#game.idle>:not(#view){display:none}#game.idle #view{bottom:0}
+#view{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;background:#0c2730}
+#view canvas{position:absolute;inset:0;width:100%;height:100%}
+.arrow{position:absolute;left:0;top:0;width:84px;height:60px;min-height:0;padding:0;background:none;touch-action:none}.arrow svg{width:100%;height:100%;filter:drop-shadow(0 2px 2px #0009)}.arrow:hover path{fill:#ffd23f}
+#cp{display:inline-flex;align-items:center;gap:6px}#cp svg{width:20px;height:20px}
+#msg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);background:#0c2730cc;color:#fff;padding:8px 16px;border-radius:8px}
+#bar{position:absolute;top:calc(12px + var(--st));left:calc(12px + var(--sl));display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+#bar span{background:var(--bg);border-radius:8px;padding:6px 12px;font-weight:700;font-variant-numeric:tabular-nums}
+#tools{position:absolute;left:calc(12px + var(--sl));bottom:calc(36px + var(--sb));display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 24px - var(--sl) - var(--sr))}#tools button{background:var(--bg)}
+#credit{position:absolute;left:calc(12px + var(--sl));bottom:calc(8px + var(--sb));font-size:13px;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
+#dock{position:absolute;right:calc(12px + var(--sr));bottom:calc(12px + var(--sb));width:min(44vw,400px);height:min(56vh,390px);background:var(--bg);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:8px;box-shadow:0 4px 18px #0006;transition:width .2s,height .2s}
+#dock.big{width:min(72vw,860px);height:78vh}
+#map{flex:1;border-radius:6px;background:#dfe9ec;z-index:0}
+#dock .acts{display:flex;gap:8px}.acts .go{flex:1}
+#dock.done{left:calc(12px + var(--sl));top:calc(64px + var(--st));width:auto;height:auto}
+#res{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:4px 8px}
+#res b{font-size:30px;font-weight:900;line-height:1.1;color:light-dark(#b81824,#ff8a90)}#res div{flex:1 1 240px}
+#end{padding:4px 8px;max-height:46%;overflow:auto}#end h2{font-size:32px;line-height:1.1;margin:0}
+#end li{display:flex;gap:12px;padding:3px 0}#end ol{margin:8px 0;padding:0;list-style:none}#end li span:first-child{flex:1}
+.leaflet-container{font:inherit}.leaflet-container .leaflet-control-attribution{font-size:13px}
+.pin{border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:-2px 2px 3px #0007}.pin.g{background:#0a6a80}.pin.a{background:#d3222f}
+@media(max-width:640px){#view{bottom:44%}#dock,#dock.big{left:0;right:0;bottom:0;width:auto;height:45%;border-radius:12px 12px 0 0;padding-bottom:calc(8px + var(--sb))}#dock.big{height:80%}#dock.done{left:0;top:calc(60px + var(--st));height:auto;border-radius:12px 12px 0 0}#tools{bottom:calc(45% + 30px)}#credit{bottom:calc(45% + 4px)}}
+@media(max-height:480px) and (min-width:641px){#dock{height:62vh}#dock.done{display:grid;grid-template-columns:1.2fr 1fr;grid-template-rows:1fr auto;height:auto}#dock.done #map{grid-row:1/3}#dock.done #res,#dock.done #end{max-height:none;overflow:auto;align-content:start}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<main id="home"><div><h1>神戸ゲッサー</h1><p>神戸のどこかの何気ない道に立っています。360度見回し、歩いて手がかりを探し、場所を地図で当ててください。観光名所は出ません。近いほど高得点で、1問5,000点満点。</p>
+<div class="row" id="modes"><span>エリア</span></div><div class="row" id="counts"><span>問題数</span></div><div class="row" id="times"><span>制限時間</span></div>
+<div class="row" style="margin:0"><button class="go" id="start">スタート</button><small id="best"></small></div><div style="margin-top:10px"><small>写真は Mapillary の投稿写真（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 4.0</a>、傾き補正・縮小）。</small></div></div></main>
+<section id="game" class="idle">
+<div id="view"><canvas id="pic" role="img" aria-label="360度写真。ドラッグで見回せます"></canvas><button class="arrow" id="a0" aria-label="この道を進む"></button><button class="arrow" id="a1" aria-label="この道を進む"></button><div id="msg" hidden></div></div><div id="bar"><span id="rd"></span><span id="sc"></span><span id="cp"></span><span id="tm"></span></div>
+<div id="tools"><button id="fwd">↑ 進む</button><button id="turn">振り返る</button><button id="zin" aria-label="写真を拡大">＋</button><button id="zout" aria-label="写真を縮小">－</button></div>
+<div id="credit"></div>
+<div id="dock"><div id="map"></div><div id="res" hidden></div><div id="end" hidden></div>
+<div class="acts"><button id="size">地図を広げる</button><button class="go" id="ok" disabled>地図にピンを立てる</button></div></div>
+</section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),fmt=n=>n.toLocaleString('ja-JP');
+const CITY=['中央区','兵庫区','長田区','灘区','東灘区'];
+const MODES=[['all','神戸全域'],['city','街なか'],['suburb','郊外']];
+const inMode=(s,m)=>m==='all'||(m==='city')===CITY.includes(s.ward);
+const TIMES=[[0,'なし'],[90,'90秒'],[30,'30秒']];
+let mode='all',limit=0,count=5,G=null,fi=0,left=0,tick=0;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const bestKey=(m,c)=>'kobe-best-'+m+(c===5?'':'-'+c);
+const byId=id=>SPOTS.find(s=>s.id===id);
+const opts=(box,list,get,set)=>list.forEach(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{set(v);paint()};b.paint=()=>b.setAttribute('aria-pressed',get()===v);$(box).append(b)});
+opts('modes',MODES,()=>mode,v=>mode=v);opts('counts',[[5,'5問'],[10,'10問']],()=>count,v=>count=v);opts('times',TIMES,()=>limit,v=>limit=v);
+function paint(){document.querySelectorAll('#modes button,#counts button,#times button').forEach(b=>b.paint());const b=store.get(bestKey(mode,count));$('best').textContent=b?`このエリアの自己ベスト ${fmt(+b)}点`:''}
+paint();
+
+// 地図
+const map=L.map('map',{minZoom:10,maxZoom:17,zoomSnap:.5,maxBounds:[[34.5,134.85],[34.93,135.42]],maxBoundsViscosity:.8}).setView([34.71,135.15],10.5);
+map.attributionControl.setPrefix(false).addAttribution('<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院（加工）</a>');
+map.createPane('base').style.zIndex=100;L.imageOverlay('map12.webp',MAPS[12],{pane:'base'}).addTo(map);
+// 拡大するほど細かい地図に切り替える（14は一枚絵、15と16は2048pxの区画）
+const fine=L.layerGroup(MAPS.fine.map(([u,b])=>L.imageOverlay(u,b,{pane:'base'})));
+const lod=()=>map.getZoom()>=12.5?fine.addTo(map):fine.remove();map.on('zoomend',lod);
+const NONE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const Sharp=L.TileLayer.extend({getTileUrl(c){const k=c.x+'_'+c.y;return this.options.have.includes(k)?`${this.options.dir}/${k}.webp`:NONE}});
+for(const [dir,z,max] of [['u',15,15],['t',16,17]])new Sharp('',{dir,have:MAPS[dir],tileSize:2048,minZoom:z,maxZoom:max,minNativeZoom:z,maxNativeZoom:z,keepBuffer:0}).addTo(map);
+const pins=L.layerGroup().addTo(map);
+const pin=(p,c,t)=>{const m=L.marker(p,{icon:L.divIcon({className:'',html:`<div class="pin ${c}" style="width:24px;height:24px"></div>`,iconSize:[24,24],iconAnchor:[12,29]}),title:t,alt:t}).addTo(pins);if(t)m.bindTooltip(document.createTextNode(t).textContent.replace(/[<>&]/g,''),{direction:'top',offset:[0,-28]});return m};
+new ResizeObserver(()=>map.invalidateSize()).observe($('map'));
+map.on('click',e=>{if(!G||G.shown)return;G.guess=[e.latlng.lat,e.latlng.lng];pins.clearLayers();pin(G.guess,'g','あなたの予想');ready()});
+function ready(){$('ok').disabled=!G.guess;$('ok').textContent=G.guess?'ここに決定':'地図にピンを立てる'}
+
+// 360度ビューア。写真は中央が真北、上端が仰角90度、下端が俯角50度の正距円筒図
+const pic=$('pic'),view=$('view'),W=4096,H=1592,RAD=Math.PI/180;
+let yaw=0,pitch=0,fov=75,spot=null,loaded=false,ptr=new Map(),queued=false;
+const gl=pic.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true});let U={};
+if(gl){const sh=(t,c)=>{const o=gl.createShader(t);gl.shaderSource(o,c);gl.compileShader(o);return o},pr=gl.createProgram();
+ gl.attachShader(pr,sh(gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`#version 300 es
+precision highp float;uniform sampler2D t;uniform vec2 size,look;uniform float f;out vec4 o;const float PI=3.14159265359;
+void main(){vec2 p=(gl_FragCoord.xy/size*2.-1.)*vec2(size.x/size.y,1.)*f;float c=cos(look.y),s=sin(look.y);
+vec3 d=normalize(vec3(p.x,c-p.y*s,s+p.y*c));float az=atan(d.x,d.y)+look.x,el=asin(d.z);
+vec3 k=textureLod(t,vec2(az/(2.*PI)+.5,clamp((PI/2.-el)/(PI*140./180.),0.,.999)),0.).rgb;
+o=vec4(mix(vec3(.13,.17,.19),k,smoothstep(-50.*PI/180.,-46.*PI/180.,el)),1);}`));
+ gl.linkProgram(pr);gl.useProgram(pr);for(const n of ['size','look','f'])U[n]=gl.getUniformLocation(pr,n);
+ gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+const wrap=a=>((a+180)%360+360)%360-180;
+const DIR=['北','北東','東','南東','南','南西','西','北西'];
+$('cp').innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><g><path d="M10 1l4 9H6z" fill="#d3222f"/><path d="M10 19l4-9H6z" fill="#8aa0a7"/></g></svg><b></b>';
+const needle=$('cp').querySelector('g'),dirText=$('cp').querySelector('b');
+for(const a of ['a0','a1'])$(a).innerHTML='<svg viewBox="0 0 84 60"><path d="M42 6L78 42 62 54 42 34 22 54 6 42z" fill="#fff" stroke="#0c2730" stroke-width="3" stroke-linejoin="round"/></svg>';
+// 隣の地点への方位。ごく近い測位のぶれをならすため、同じ向きの2つ先まで見る
+function bearing(s,i,d){const a=s.nodes[i],b=s.nodes[i+d];if(!b)return null;return Math.atan2((b[1]-a[1])*Math.cos(a[0]*RAD),b[0]-a[0])/RAD}
+function ahead(){if(!spot)return 0;const c=[1,-1].map(d=>[d,bearing(spot,fi,d)]).filter(q=>q[1]!==null).map(q=>[q[0],Math.abs(wrap(q[1]-yaw))]).sort((a,b)=>a[1]-b[1])[0];return c&&c[1]<100?c[0]:0}
+function render(){queued=false;if(!gl)return;const w=view.clientWidth,h=view.clientHeight,r=Math.min(devicePixelRatio||1,2);if(!w||!h)return;
+ if(pic.width!==Math.round(w*r)||pic.height!==Math.round(h*r)){pic.width=Math.round(w*r);pic.height=Math.round(h*r)}
+ const f=Math.tan(fov*RAD/2);gl.viewport(0,0,pic.width,pic.height);gl.uniform2f(U.size,pic.width,pic.height);gl.uniform2f(U.look,yaw*RAD,pitch*RAD);gl.uniform1f(U.f,f);
+ if(loaded)gl.drawArrays(gl.TRIANGLES,0,3);else{gl.clearColor(.05,.15,.19,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+ needle.setAttribute('transform',`rotate(${-yaw} 10 10)`);dirText.textContent=DIR[Math.round((wrap(yaw)+360)%360/45)%8]+'向き';
+ [1,-1].forEach((d,k)=>{const e=$('a'+k),b=spot&&loaded&&G&&!G.shown?bearing(spot,fi,d):null;if(b===null){e.hidden=true;return}
+  const x=Math.sin((b-yaw)*RAD)*Math.cos(-20*RAD),y=Math.cos((b-yaw)*RAD)*Math.cos(-20*RAD),z=Math.sin(-20*RAD),c=Math.cos(pitch*RAD),s=Math.sin(pitch*RAD),D=y*c+z*s;
+  if(D<.15){e.hidden=true;return}const sx=w/2+x/D/f*h/2,sy=Math.min(h-120,h/2-(z*c-y*s)/D/f*h/2);e.hidden=sx<-30||sx>w+30;e.style.transform=`translate(${sx-42}px,${sy-30}px) scaleY(.7)`});
+ const off=!ahead();$('fwd').disabled=off;$('fwd').style.opacity=off?.5:1}
+const draw=()=>{if(!queued){queued=true;requestAnimationFrame(render)}};
+const look=(y,p)=>{yaw=wrap(y);pitch=Math.max(-32,Math.min(80,p));if(G)G.eye=[yaw,pitch];draw()};
+const zoom=k=>{fov=Math.max(25,Math.min(95,fov/k));draw()};
+view.onpointerdown=e=>{if(e.target.closest('.arrow'))return;ptr.set(e.pointerId,[e.clientX,e.clientY]);view.setPointerCapture(e.pointerId)};
+view.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+ if(ptr.size===1){const k=fov/view.clientHeight;look(yaw-(n[0]-o[0])*k,pitch+(n[1]-o[1])*k)}else{const q=[...ptr].find(a=>a[0]!==e.pointerId)[1],d=p=>Math.hypot(p[0]-q[0],p[1]-q[1]);if(d(o)>5)zoom(d(n)/d(o))}ptr.set(e.pointerId,n)};
+view.onpointerup=view.onpointercancel=e=>ptr.delete(e.pointerId);
+view.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
+new ResizeObserver(draw).observe(view);
+$('zin').onclick=()=>zoom(1.3);$('zout').onclick=()=>zoom(1/1.3);
+// 2地点を縦に並べた画像から1地点分を切り出して貼る
+const cache=new Map(),sheet=u=>{if(!cache.has(u)){const m=new Image();cache.set(u,new Promise((ok,no)=>{m.onload=()=>ok(m);m.onerror=no;m.src=u}));if(cache.size>6)cache.delete(cache.keys().next().value)}return cache.get(u)};
+const cut=document.createElement('canvas');cut.width=W;cut.height=H;const ctx=cut.getContext('2d',{willReadFrequently:false});
+function show360(s,i){const u=s.files[i>>1];spot=s;fi=i;if(!gl){say('このブラウザでは360度表示（WebGL2）が使えません');return}
+ const t=setTimeout(()=>say('写真を読み込み中…'),250);
+ sheet(u).then(m=>{clearTimeout(t);if(spot!==s||fi!==i)return;say('');const mh=m.naturalWidth*H/W;ctx.drawImage(m,0,(i%2)*mh,m.naturalWidth,mh,0,0,W,H);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,cut);loaded=true;draw();
+  for(const j of [i+1,i-1,i+2])if(s.nodes[j])sheet(s.files[j>>1]).catch(()=>cache.delete(s.files[j>>1]))},()=>{clearTimeout(t);cache.delete(u);if(spot===s)say('写真を読み込めませんでした。動くと再試行します')})}
+function frame(i,fresh){const s=byId(G.ids[G.n]);G.fi=i;if(fresh){loaded=false;fov=75;yaw=bearing(s,i,1)??bearing(s,i,-1);pitch=0;G.eye=[yaw,pitch]}
+ $('credit').textContent=`写真 ${s.by} / Mapillary（CC BY-SA 4.0）`;show360(s,i);draw()}
+const step=d=>{if(d&&G&&!G.shown&&spot?.nodes[fi+d])frame(fi+d,false)};
+$('a0').onclick=()=>step(1);$('a1').onclick=()=>step(-1);$('fwd').onclick=()=>step(ahead());
+$('turn').onclick=()=>look(yaw+180,pitch);
+addEventListener('keydown',e=>{if(!G||G.shown||e.target.closest('#map'))return;const k=e.key;if(k==='ArrowUp'||k==='w')step(ahead());else if(k==='ArrowDown'||k==='s')look(yaw+180,pitch);else if(k==='ArrowLeft'||k==='a')look(yaw-12,pitch);else if(k==='ArrowRight'||k==='d')look(yaw+12,pitch)});
+// 表紙ではゆっくり見回す
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let spin=0;
+function cover(){spot=null;loaded=false;fov=70;yaw=COVER.yaw;pitch=-12;$('game').className='idle';show360(byId(COVER.id),byId(COVER.id).start);cancelAnimationFrame(spin);let last=0;const go=t=>{if(G)return;if(last)yaw=wrap(yaw+(t-last)*.004);last=t;render();spin=requestAnimationFrame(go)};if(!still)spin=requestAnimationFrame(go)}
+
+// ゲーム進行
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function pickIds(){let seen=[];try{seen=JSON.parse(store.get('kobe-seen')||'[]')}catch{}
+ const all=shuffle(SPOTS.filter(s=>inMode(s,mode))),rank=[...all.filter(s=>!seen.includes(s.id)),...all.filter(s=>seen.includes(s.id))],ids=[],n={};
+ // 同じ区ばかりにならないよう、区ごとの上限を1問から順にゆるめる
+ for(let cap=1;ids.length<count;cap++)for(const s of rank)if(ids.length<count&&!ids.includes(s.id)&&(n[s.ward]||0)<cap){ids.push(s.id);n[s.ward]=(n[s.ward]||0)+1}
+ store.set('kobe-seen',JSON.stringify([...ids,...seen.filter(i=>!ids.includes(i))].slice(0,60)));return shuffle(ids)}
+$('start').onclick=()=>{G={mode,limit,ids:pickIds(),n:0,log:[],guess:null,shown:false};$('home').hidden=true;$('game').className='';round()};
+function hud(){$('rd').textContent=`${G.n+1} / ${G.ids.length}問`;$('sc').textContent=fmt(G.log.reduce((a,r)=>a+r.pt,0))+'点'}
+function round(){clearInterval(tick);G.shown=false;G.guess=null;pins.clearLayers();$('dock').className='';$('res').hidden=$('end').hidden=true;$('size').hidden=false;$('size').textContent='地図を広げる';$('tools').hidden=false;map.invalidateSize();map.setView([34.71,135.15],10.5,{animate:false});lod();hud();ready();frame(byId(G.ids[G.n]).start,true);clock(G.limit)}
+function clock(s){left=s;$('tm').hidden=!G.limit;if(!G.limit)return;const p=()=>$('tm').textContent=`残り${left}秒`;p();tick=setInterval(()=>{left--;p();if(left<=0)answer()},1000)}
+function answer(){clearInterval(tick);const s=byId(G.ids[G.n]),d=G.guess?map.distance(G.guess,[s.lat,s.lng]):null;
+ const pt=d===null?0:d<=(s.r||60)?5000:Math.round(5000*Math.exp(-(d-(s.r||60))/4500));G.log.push({id:s.id,g:G.guess,d,pt});G.shown=true;hud();draw();result()}
+const dist=d=>d===null?'時間切れ':d<1000?`${Math.round(d)}m`:`${(d/1000).toFixed(1)}km`;
+function show(rs){pins.clearLayers();const b=[];rs.forEach(r=>{const s=byId(r.id);if(r.g){L.polyline([r.g,[s.lat,s.lng]],{color:'#d3222f',weight:3,dashArray:'6 6'}).addTo(pins);pin(r.g,'g','あなたの予想');b.push(r.g)}pin([s.lat,s.lng],'a',s.name);b.push([s.lat,s.lng])});
+ setTimeout(()=>{map.invalidateSize();map.fitBounds(b,{padding:[50,50],maxZoom:15,animate:false});lod()},230)}
+function result(){const r=G.log[G.n],s=byId(r.id),box=$('res');$('dock').className='done';$('size').hidden=true;$('tools').hidden=true;box.hidden=false;box.replaceChildren();
+ const b=document.createElement('b');b.textContent=fmt(r.pt)+'点';const t=document.createElement('div'),n=document.createElement('strong');n.textContent=s.name;const k=document.createElement('small');const a=document.createElement('a');a.href='https://www.mapillary.com/app/?focus=photo&pKey='+s.pid;a.target='_blank';a.rel='noopener';a.textContent='写真の出典';const l=document.createElement('a');l.href='https://creativecommons.org/licenses/by-sa/4.0/deed.ja';l.target='_blank';l.rel='noopener';l.textContent='CC BY-SA 4.0';
+ k.append((r.d===null?'時間切れ。':`正解まで${dist(r.d)}。`)+(s.date?`撮影 ${s.date}。`:''),a,`（${s.by}、`,l,'、傾き補正・縮小）');t.append(n,document.createElement('br'),k);box.append(b,t);
+ $('ok').disabled=false;$('ok').textContent=G.n<G.ids.length-1?'次の問題へ':'結果を見る';show([r])}
+function finish(){G.over=true;$('dock').className='done';$('res').hidden=true;$('size').hidden=$('tools').hidden=true;const T=G.log.reduce((a,r)=>a+r.pt,0),avg=T/G.ids.length,rank=avg>=4600?'生粋の神戸っ子':avg>=3600?'神戸通':avg>=2400?'週末は三宮':avg>=1200?'観光客':'神戸は初めて';
+ const k=bestKey(G.mode,G.ids.length),nb=T>+(store.get(k)||0);if(nb)store.set(k,T);const e=$('end');e.hidden=false;e.replaceChildren();
+ const h=document.createElement('h2');h.textContent=`${fmt(T)} / ${fmt(G.ids.length*5000)}点`;const p=document.createElement('div');p.textContent=`称号「${rank}」${nb?'　自己ベスト更新！':''}`;const o=document.createElement('ol');G.log.forEach(r=>{const li=document.createElement('li');[byId(r.id).name,dist(r.d),fmt(r.pt)+'点'].forEach(x=>{const q=document.createElement('span');q.textContent=x;li.append(q)});o.append(li)});
+ const c=document.createElement('button');c.textContent='結果をコピー';c.onclick=()=>navigator.clipboard.writeText(`神戸ゲッサー ${fmt(T)}/${fmt(G.ids.length*5000)}点「${rank}」\n`+G.log.map((r,i)=>`${i+1}問目 ${dist(r.d)} ${fmt(r.pt)}点`).join('\n')).then(()=>c.textContent='コピーしました',()=>c.textContent='コピーできませんでした');
+ e.append(h,p,o,c);$('ok').disabled=false;$('ok').textContent='もう一度遊ぶ';show(G.log)}
+$('ok').onclick=()=>{if(G.over){G=null;$('home').hidden=false;paint();cover()}else if(!G.shown)answer();else if(G.n<G.ids.length-1){G.n++;round()}else finish()};
+$('size').onclick=()=>{const b=$('dock').classList.toggle('big');$('size').textContent=b?'地図を縮める':'地図を広げる'};
+// 更新で再読み込みされても続きから
+const hot=window.claude?.hot;hot?.snapshot(()=>({G,mode,limit,left,count}));
+const boot=d=>{if(!d?.G||!d.G.ids.every(byId))return;G=d.G;mode=d.mode;limit=d.limit;count=d.count||5;paint();$('home').hidden=true;$('game').className='';const g=G.guess,at=G.fi;if(G.over){hud();finish()}else if(G.shown){hud();frame(G.fi??0,true);result()}else{const eye=G.eye;round();if(at!=null)frame(at,false);if(eye)look(...eye);if(d.left){clearInterval(tick);clock(d.left)}if(g){G.guess=g;pin(g,'g','あなたの予想');ready()}}};
+const start=d=>{boot(d);if(!G)cover()};hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
